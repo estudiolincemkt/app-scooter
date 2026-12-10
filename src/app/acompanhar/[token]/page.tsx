@@ -6,6 +6,7 @@ import { ORDER_STATUSES, STATUS_LABEL, type OrderStatus } from "@/lib/status";
 import { daysSince, formatDateTime, formatMoney } from "@/lib/format";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/cn";
+import { QuoteDecision } from "./quote-decision";
 
 export const metadata: Metadata = { title: "Acompanhe sua revisão", robots: { index: false, follow: false } };
 
@@ -94,11 +95,13 @@ export default async function AcompanharPage({ params }: PageProps<"/acompanhar/
             <span>Total</span>
             <span>{formatMoney(total)}</span>
           </div>
-          {order.quote_decision && (
-            <p className="mt-3 text-sm text-muted">
+          {order.quote_decision ? (
+            <p className={cn("mt-3 rounded-xl px-4 py-3 text-sm", order.quote_decision.decision === "aprovado" ? "bg-primary-soft text-primary-strong" : "bg-danger-soft text-danger")}>
               Orçamento {order.quote_decision.decision} em {formatDateTime(order.quote_decision.at)}.
             </p>
-          )}
+          ) : order.status !== "entregue" ? (
+            <QuoteDecision token={token} total={formatMoney(total)} />
+          ) : null}
         </Card>
       )}
 

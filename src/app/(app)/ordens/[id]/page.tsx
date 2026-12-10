@@ -12,6 +12,8 @@ import { vehicleName } from "@/lib/vehicles";
 import { CopyLink } from "./copy-link";
 import { PhotoUploader } from "./photo-uploader";
 import { StatusControl } from "./status-control";
+import { SignaturePad } from "./signature-pad";
+import { QuoteCard, type QuoteDecision, type QuoteItem } from "./quote-card";
 
 export const metadata: Metadata = { title: "Ordem de serviço" };
 
@@ -25,6 +27,8 @@ type Order = {
   created_at: string;
   ready_at: string | null;
   delivered_at: string | null;
+  signature_path: string | null;
+  signed_at: string | null;
   vehicles: { id: string; brand: string | null; model: string; serial_number: string | null; plate: string | null; customers: { name: string; whatsapp: string } | null } | null;
 };
 
@@ -35,20 +39,24 @@ export default async function OrdemPage({ params, searchParams }: PageProps<"/or
 
   const { data } = await supabase
     .from("service_orders")
-    .select("id, number, status, km_in, reported_issue, public_token, created_at, ready_at, delivered_at, vehicles(id, brand, model, serial_number, plate, customers(name, whatsapp))")
+    .select("id, number, status, km_in, reported_issue, public_token, created_at, ready_at, delivered_at, signature_path, signed_at, vehicles(id, brand, model, serial_number, plate, customers(name, whatsapp))")
     .eq("shop_id", shop.id)
     .eq("id", id)
     .maybeSingle();
   if (!data) notFound();
   const order = data as unknown as Order;
 
-  const [{ data: items }, { data: photos }, { data: events }] = await Promise.all([
+  const [{ data: items }, { data: photos }, { data: events }, { data: quote }, { data: decision }, { data: quoteMsg }] = await Promise.all([
     supabase.from("checklist_items").select("id, area, item, condition, note").eq("order_id", id).order("position"),
     supabase.from("order_photos").select("id, storage_path, caption").eq("order_id", id).order("created_at"),
     supabase.from("order_status_events").select("status, created_at").eq("order_id", id).order("created_at"),
+    supabase.from("quote_items").select("id, kind, description, quantity, unit_price").eq("order_id", id).order("position"),
+    supabase.from("quote_approvals").select("decision, decided_at, total").eq("order_id", id).order("decided_at", { ascending: false }).limit(1).maybeSingle(),
+    supabase.from("outbound_messages").select("created_at").eq("order_id", id).eq("kind", "orcamento").order("created_at", { ascending: false }).limit(1).maybeSingle(),
   ]);
 
   const paths = (photos ?? []).map((p) => p.storage_path);
+  if (order.signature_path) paths.push(order.signature_path);
   const { data: signed } = paths.length ? await supabase.storage.from("os-files").createSignedUrls(paths, 3600) : { data: [] };
   const urlByPath = new Map((signed ?? []).map((s) => [s.path, s.signedUrl]));
 
@@ -64,7 +72,7 @@ export default async function OrdemPage({ params, searchParams }: PageProps<"/or
 
       {nova && (
         <p className="-mt-2 mb-4 rounded-xl bg-primary-soft px-4 py-3 text-sm text-primary-strong">
-          OS aberta. Agora tire as fotos da pintura, das peças e do painel.
+          OS aberta. Agora tire as fotos da pintura, das peças e do painel, e colha a assinatura do cliente.
         </p>
       )}
 
@@ -113,6 +121,27 @@ export default async function OrdemPage({ params, searchParams }: PageProps<"/or
                 </li>
               ))}
             </ul>
+          )}
+        </Card>
+
+        <QuoteCard
+          orderId={order.id}
+          items={(quote ?? []) as QuoteItem[]}
+          decision={(decision ?? null) as QuoteDecision}
+          sentAt={quoteMsg?.created_at ?? null}
+          locked={order.status === "entregue"}
+        />
+
+        <Card>
+          <h2 className="mb-3 text-xl">Assinatura do cliente</h2>
+          {order.signed_at && order.signature_path ? (
+            <>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={urlByPath.get(order.signature_path) ?? undefined} alt="Assinatura do cliente" className="w-full rounded-xl border border-line bg-surface" />
+              <p className="mt-2 text-xs text-muted">Assinado em {formatDateTime(order.signed_at)}, aceitando o termo da oficina.</p>
+            </>
+          ) : (
+            <SignaturePad orderId={order.id} terms={shop.terms} />
           )}
         </Card>
 
