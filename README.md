@@ -30,7 +30,7 @@ O que o esquema já traz:
 
 ## Deploy no EasyPanel
 - Tipo: App, fonte GitHub, build por **Dockerfile**, porta **3000**.
-- Build args (e também env): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_APP_URL`.
+- Variáveis de ambiente (lidas em tempo de execução, sem build args): `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `APP_URL`.
 - As chaves ficam só no EasyPanel, nunca no repositório.
 
 ## Rotas

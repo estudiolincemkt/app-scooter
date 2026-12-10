@@ -27,7 +27,7 @@ export async function signUp(_: AuthState, formData: FormData): Promise<AuthStat
   const { data, error } = await supabase.auth.signUp({
     email: String(formData.get("email") ?? "").trim(),
     password,
-    options: { emailRedirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/auth/callback?next=/onboarding` },
+    options: { emailRedirectTo: `${process.env.APP_URL}/auth/callback?next=/onboarding` },
   });
   if (error) return { error: "Não foi possível criar a conta. Confira o e-mail e tente de novo." };
   if (data.session) redirect("/onboarding");
