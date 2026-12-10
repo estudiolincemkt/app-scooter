@@ -1,36 +1,44 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# App Scooter (nome provisório)
 
-## Getting Started
+MVP de ordem de serviço digital para oficinas de scooters, e-bikes e patinetes elétricos.
+Plano completo: Claude Doc "MVP OS digital para oficinas de scooters".
 
-First, run the development server:
+## Stack
+- Next.js 16 (App Router) como PWA, `output: "standalone"`
+- Supabase na nuvem: Postgres + Auth + Storage, com RLS por loja
+- Deploy: Docker na VPS (EasyPanel)
 
+## Rodar localmente
 ```bash
+cp .env.example .env.local   # preencha a publishable key
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Banco (Supabase)
+1. Supabase > SQL Editor > cole `supabase/migrations/0001_init.sql` > Run.
+2. Authentication > URL Configuration:
+   - Site URL: URL pública do app
+   - Redirect URLs: `<URL do app>/auth/callback`
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+O que o esquema já traz:
+- Lojas, membros, clientes, veículos, OS, eventos de status, checklist, fotos, orçamento, aprovação, lembretes.
+- Número da OS sequencial por loja; data de "pronto" e "entregue" gravadas automaticamente na troca de status.
+- `get_public_order(token)` e `decide_quote(token, ...)`: a página do cliente lê e aprova pelo token, sem abrir as tabelas.
+- `outbound_messages`: fila para a futura integração com a API oficial do WhatsApp (no MVP só registra).
+- Bucket privado `os-files` com pastas por loja (`<shop_id>/...`).
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Deploy no EasyPanel
+- Tipo: App, fonte GitHub, build por **Dockerfile**, porta **3000**.
+- Build args (e também env): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_APP_URL`.
+- As chaves ficam só no EasyPanel, nunca no repositório.
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Rotas
+| Rota | O que é |
+|---|---|
+| `/login` | Entrar ou criar conta |
+| `/onboarding` | Cadastro da oficina |
+| `/painel` | Dashboard |
+| `/ordens`, `/ordens/nova`, `/veiculos` | Semana 2 |
+| `/configuracoes` | Dados da loja, revisão e termos |
+| `/acompanhar/<token>` | Página pública do cliente |

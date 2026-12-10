@@ -1,9 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  // Gera .next/standalone para rodar em Docker na VPS (EasyPanel).
+  output: "standalone",
   turbopack: {
     rules: {
       "*.css": {
