@@ -14,7 +14,8 @@ export function StatusControl({ orderId, status }: { orderId: string; status: Or
         <button
           key={s}
           type="button"
-          disabled={pending || s === status}
+          disabled={pending || s === status || s === "entregue"}
+          title={s === "entregue" && s !== status ? "Use “Confirmar retirada” no fim da página" : undefined}
           onClick={() => start(() => setOrderStatus(orderId, s))}
           className={cn(
             "flex flex-col items-start gap-2 rounded-xl border p-3 text-left text-xs transition-colors md:text-sm",

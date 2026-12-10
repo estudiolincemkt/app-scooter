@@ -6,8 +6,9 @@ import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { ORDER_STATUSES, STATUS_COLOR, STATUS_LABEL, type OrderStatus } from "@/lib/status";
-import { daysSince, formatDateTime, isoDateInDays } from "@/lib/format";
+import { daysSince, formatDate, formatDateTime, isoDateInDays } from "@/lib/format";
 import { cn } from "@/lib/cn";
+import { NotifyButton } from "./notify-button";
 
 export const metadata: Metadata = { title: "Painel" };
 
@@ -24,7 +25,8 @@ export default async function PainelPage() {
   const { supabase, shop } = await getCurrentShop();
 
   const in30 = isoDateInDays(30);
-  const [{ data: orders }, { count: reminders }] = await Promise.all([
+  const today = isoDateInDays(0);
+  const [{ data: orders }, { data: reminderRows }] = await Promise.all([
     supabase
       .from("service_orders")
       .select("id, number, status, created_at, ready_at, vehicles(model, brand, plate, customers(name))")
@@ -34,11 +36,14 @@ export default async function PainelPage() {
       .limit(200),
     supabase
       .from("service_reminders")
-      .select("*", { count: "exact", head: true })
+      .select("id, due_date, due_km, vehicles(id, brand, model, customers(name, whatsapp))")
       .eq("shop_id", shop.id)
       .eq("status", "agendado")
-      .lte("due_date", in30),
+      .lte("due_date", in30)
+      .order("due_date"),
   ]);
+  type Reminder = { id: string; due_date: string; due_km: number | null; vehicles: { id: string; brand: string | null; model: string; customers: { name: string; whatsapp: string } | null } | null };
+  const reminders = (reminderRows ?? []) as unknown as Reminder[];
 
   const open = (orders ?? []) as unknown as OrderRow[];
   const byStatus = Object.fromEntries(ORDER_STATUSES.map((s) => [s, open.filter((o) => o.status === s).length]));
@@ -48,7 +53,7 @@ export default async function PainelPage() {
     { label: "OS abertas", value: open.length, icon: ClipboardList },
     { label: "Aguardando retirada", value: ready.length, icon: Timer },
     { label: "Em diagnóstico", value: byStatus.em_diagnostico ?? 0, icon: FileCheck2 },
-    { label: "Revisões em 30 dias", value: reminders ?? 0, icon: CalendarClock },
+    { label: "Revisões em 30 dias", value: reminders.length, icon: CalendarClock },
   ];
 
   return (
@@ -109,6 +114,25 @@ export default async function PainelPage() {
           )}
         </Card>
       </div>
+
+      {reminders.length > 0 && (
+        <Card className="mt-3">
+          <h2 className="mb-1 text-xl">Revisões para avisar</h2>
+          <p className="mb-4 text-sm text-muted">Próximos 30 dias. Avise o cliente e marque como avisado.</p>
+          <ul className="flex flex-col divide-y divide-line">
+            {reminders.map((r) => (
+              <li key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3 text-sm">
+                <span className={cn("w-24 font-medium", r.due_date < today && "text-danger")}>{formatDate(r.due_date)}</span>
+                <Link href={`/veiculos/${r.vehicles?.id}`} className="min-w-40 flex-1 truncate hover:underline">
+                  {[r.vehicles?.brand, r.vehicles?.model].filter(Boolean).join(" ")}
+                  <span className="text-muted"> · {r.vehicles?.customers?.name} · {r.vehicles?.customers?.whatsapp}</span>
+                </Link>
+                <NotifyButton reminderId={r.id} />
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
 
       <Card className="mt-3 p-0">
         <div className="flex items-center justify-between p-5 pb-3">

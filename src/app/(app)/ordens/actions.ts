@@ -7,6 +7,7 @@ import { getCurrentShop } from "@/lib/shop";
 import { CHECKLIST_AREAS, DEFAULT_CHECKLIST, type ChecklistArea } from "@/lib/checklist";
 import { ORDER_STATUSES, type OrderStatus } from "@/lib/status";
 import { enqueueMessage } from "@/lib/messages";
+import { generateOrderPdf } from "@/lib/order-pdf";
 
 export type ActionState = { error?: string; ok?: string } | null;
 
@@ -152,4 +153,48 @@ export async function sendQuote(orderId: string) {
   if (!count) return;
   await enqueueMessage(supabase, shop, order.id, "orcamento");
   revalidatePath(`/ordens/${order.id}`);
+}
+
+export async function deliverOrder(_: ActionState, fd: FormData): Promise<ActionState> {
+  const { supabase, shop, order } = await orderOfShop(String(fd.get("order_id") ?? ""));
+  if (!order) return { error: "OS não encontrada." };
+  if (order.status === "entregue") return { error: "Esta OS já foi entregue." };
+
+  const date = String(fd.get("next_date") ?? "").trim();
+  const kmRaw = String(fd.get("next_km") ?? "").trim();
+  const km = kmRaw ? Math.round(Number(kmRaw)) : null;
+  if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) return { error: "Data da próxima revisão inválida." };
+  if (km !== null && !(km > 0)) return { error: "Quilometragem da próxima revisão inválida." };
+
+  const { data: o } = await supabase.from("service_orders").select("vehicle_id").eq("id", order.id).single();
+  const { error } = await supabase.from("service_orders").update({ status: "entregue" }).eq("id", order.id);
+  if (error || !o) return { error: "Não foi possível registrar a entrega." };
+
+  if (date || km) {
+    await supabase.from("service_reminders").insert({ shop_id: shop.id, vehicle_id: o.vehicle_id, order_id: order.id, due_date: date || null, due_km: km });
+  }
+  await generateOrderPdf(supabase, shop, order.id);
+  revalidatePath(`/ordens/${order.id}`);
+  return { ok: "Entrega registrada." };
+}
+
+export async function regeneratePdf(orderId: string) {
+  const { supabase, shop, order } = await orderOfShop(orderId);
+  if (!order) return;
+  await generateOrderPdf(supabase, shop, order.id);
+  revalidatePath(`/ordens/${order.id}`);
+}
+
+export async function markReminderNotified(reminderId: string) {
+  const { supabase, shop } = await getCurrentShop();
+  const { data: r } = await supabase
+    .from("service_reminders")
+    .update({ status: "avisado" })
+    .eq("shop_id", shop.id)
+    .eq("id", reminderId)
+    .eq("status", "agendado")
+    .select("order_id")
+    .maybeSingle();
+  if (r?.order_id) await enqueueMessage(supabase, shop, r.order_id, "lembrete_revisao");
+  revalidatePath("/painel");
 }

@@ -14,6 +14,8 @@ import { PhotoUploader } from "./photo-uploader";
 import { StatusControl } from "./status-control";
 import { SignaturePad } from "./signature-pad";
 import { QuoteCard, type QuoteDecision, type QuoteItem } from "./quote-card";
+import { DeliveryCard } from "./delivery-card";
+import { isoDateInDays } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Ordem de serviço" };
 
@@ -46,13 +48,14 @@ export default async function OrdemPage({ params, searchParams }: PageProps<"/or
   if (!data) notFound();
   const order = data as unknown as Order;
 
-  const [{ data: items }, { data: photos }, { data: events }, { data: quote }, { data: decision }, { data: quoteMsg }] = await Promise.all([
+  const [{ data: items }, { data: photos }, { data: events }, { data: quote }, { data: decision }, { data: quoteMsg }, { data: reminder }] = await Promise.all([
     supabase.from("checklist_items").select("id, area, item, condition, note").eq("order_id", id).order("position"),
     supabase.from("order_photos").select("id, storage_path, caption").eq("order_id", id).order("created_at"),
     supabase.from("order_status_events").select("status, created_at").eq("order_id", id).order("created_at"),
     supabase.from("quote_items").select("id, kind, description, quantity, unit_price").eq("order_id", id).order("position"),
     supabase.from("quote_approvals").select("decision, decided_at, total").eq("order_id", id).order("decided_at", { ascending: false }).limit(1).maybeSingle(),
     supabase.from("outbound_messages").select("created_at").eq("order_id", id).eq("kind", "orcamento").order("created_at", { ascending: false }).limit(1).maybeSingle(),
+    supabase.from("service_reminders").select("due_date, due_km").eq("order_id", id).order("created_at", { ascending: false }).limit(1).maybeSingle(),
   ]);
 
   const paths = (photos ?? []).map((p) => p.storage_path);
@@ -172,6 +175,15 @@ export default async function OrdemPage({ params, searchParams }: PageProps<"/or
             })}
           </div>
         </Card>
+        <div className="lg:col-span-3">
+          <DeliveryCard
+          orderId={order.id}
+          deliveredAt={order.delivered_at}
+          defaultDate={isoDateInDays(shop.review_interval_days)}
+          defaultKm={shop.review_interval_km && order.km_in != null ? order.km_in + shop.review_interval_km : null}
+          reminder={reminder ?? null}
+        />
+        </div>
       </div>
     </>
   );

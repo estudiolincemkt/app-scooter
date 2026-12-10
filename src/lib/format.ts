@@ -14,3 +14,8 @@ export function formatMoney(value: number) {
 export function isoDateInDays(days: number) {
   return new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
 }
+
+/** Data pura (AAAA-MM-DD) em dd/mm/aaaa. */
+export function formatDate(isoDate: string) {
+  return new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC" }).format(new Date(isoDate));
+}
