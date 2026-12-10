@@ -122,7 +122,7 @@ export default async function PainelPage() {
         ) : (
           <ul className="divide-y divide-line">
             {open.slice(0, 10).map((o) => (
-              <li key={o.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3 text-sm">
+              <li key={o.id}><Link href={`/ordens/${o.id}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3 text-sm hover:bg-bg">
                 <span className="w-14 font-medium">#{o.number}</span>
                 <span className="min-w-40 flex-1 truncate">
                   {[o.vehicles?.brand, o.vehicles?.model].filter(Boolean).join(" ")}
@@ -130,6 +130,7 @@ export default async function PainelPage() {
                 </span>
                 <span className="text-muted">{formatDateTime(o.created_at)}</span>
                 <StatusBadge status={o.status} />
+              </Link>
               </li>
             ))}
           </ul>

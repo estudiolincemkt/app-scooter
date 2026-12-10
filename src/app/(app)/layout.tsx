@@ -28,7 +28,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       <header className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-bg/90 px-5 py-3 backdrop-blur md:px-8">
         <span className="truncate text-sm text-muted md:hidden">{shop.name}</span>
         <span className="hidden text-sm text-muted md:inline">Ordem de serviço digital</span>
-        <Link href="/ordens/nova" className={buttonClass("dark", "h-10 px-4 text-sm")}>
+        <Link href="/veiculos?para=os" className={buttonClass("dark", "h-10 px-4 text-sm")}>
           <Plus className="size-4" /> Nova OS
         </Link>
       </header>
