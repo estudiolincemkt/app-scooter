@@ -1,0 +1,28 @@
+{
+  "language": "pt_BR",
+  "category": "UTILITY",
+  "footer": "Mensagem automática. Fale com a oficina pelo link.",
+  "examples": ["Maria", "Oficina Exemplo"],
+  "templates": {
+    "link_os": {
+      "name": "os_aberta",
+      "body": "Olá, {{1}}! Recebemos seu veículo na oficina {{2}}. Acompanhe a ordem de serviço pelo botão abaixo.",
+      "button": "Acompanhar OS"
+    },
+    "orcamento": {
+      "name": "os_orcamento",
+      "body": "Olá, {{1}}! O orçamento do seu veículo na oficina {{2}} está pronto. Veja os itens e responda pelo botão abaixo.",
+      "button": "Ver orçamento"
+    },
+    "pronto": {
+      "name": "os_pronta",
+      "body": "Olá, {{1}}! Seu veículo está pronto para retirada na oficina {{2}}. Veja os detalhes pelo botão abaixo.",
+      "button": "Ver detalhes"
+    },
+    "lembrete_revisao": {
+      "name": "os_lembrete_revisao",
+      "body": "Olá, {{1}}! A próxima revisão do seu veículo, agendada na oficina {{2}}, está chegando. Veja a última ordem de serviço pelo botão abaixo.",
+      "button": "Ver OS"
+    }
+  }
+}

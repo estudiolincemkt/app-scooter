@@ -15,6 +15,8 @@ import { StatusControl } from "./status-control";
 import { SignaturePad } from "./signature-pad";
 import { QuoteCard, type QuoteDecision, type QuoteItem } from "./quote-card";
 import { DeliveryCard } from "./delivery-card";
+import { MessageList, type OrderMessage } from "./message-list";
+import { isWhatsAppEnabled } from "@/lib/whatsapp/client";
 import { isoDateInDays } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Ordem de serviço" };
@@ -48,7 +50,8 @@ export default async function OrdemPage({ params, searchParams }: PageProps<"/or
   if (!data) notFound();
   const order = data as unknown as Order;
 
-  const [{ data: items }, { data: photos }, { data: events }, { data: quote }, { data: decision }, { data: quoteMsg }, { data: reminder }] = await Promise.all([
+  const whatsappOn = isWhatsAppEnabled();
+  const [{ data: items }, { data: photos }, { data: events }, { data: quote }, { data: decision }, { data: quoteMsg }, { data: reminder }, { data: messages }] = await Promise.all([
     supabase.from("checklist_items").select("id, area, item, condition, note").eq("order_id", id).order("position"),
     supabase.from("order_photos").select("id, storage_path, caption").eq("order_id", id).order("created_at"),
     supabase.from("order_status_events").select("status, created_at").eq("order_id", id).order("created_at"),
@@ -56,6 +59,9 @@ export default async function OrdemPage({ params, searchParams }: PageProps<"/or
     supabase.from("quote_approvals").select("decision, decided_at, total").eq("order_id", id).order("decided_at", { ascending: false }).limit(1).maybeSingle(),
     supabase.from("outbound_messages").select("created_at").eq("order_id", id).eq("kind", "orcamento").order("created_at", { ascending: false }).limit(1).maybeSingle(),
     supabase.from("service_reminders").select("due_date, due_km").eq("order_id", id).order("created_at", { ascending: false }).limit(1).maybeSingle(),
+    whatsappOn
+      ? supabase.from("outbound_messages").select("id, kind, status, sent_at, delivered_at, read_at").eq("order_id", id).order("created_at", { ascending: false }).limit(6)
+      : { data: [] },
   ]);
 
   const paths = (photos ?? []).map((p) => p.storage_path);
@@ -102,7 +108,11 @@ export default async function OrdemPage({ params, searchParams }: PageProps<"/or
           </p>
           <Link href={publicUrl} target="_blank" className="truncate text-sm text-primary-strong underline">{publicUrl}</Link>
           <CopyLink url={publicUrl} text={shareText} />
-          <p className="text-xs text-subtle">O envio automático pelo WhatsApp entra numa próxima fase.</p>
+          {whatsappOn ? (
+            <MessageList orderId={order.id} messages={(messages ?? []) as OrderMessage[]} />
+          ) : (
+            <p className="text-xs text-subtle">O envio automático pelo WhatsApp ainda não está ligado. Compartilhe o link.</p>
+          )}
         </Card>
 
         <Card>
@@ -132,6 +142,7 @@ export default async function OrdemPage({ params, searchParams }: PageProps<"/or
           items={(quote ?? []) as QuoteItem[]}
           decision={(decision ?? null) as QuoteDecision}
           sentAt={quoteMsg?.created_at ?? null}
+          whatsappOn={whatsappOn}
           locked={order.status === "entregue"}
         />
 

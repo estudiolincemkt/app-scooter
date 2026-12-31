@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { getCurrentShop } from "@/lib/shop";
 import { CHECKLIST_AREAS, DEFAULT_CHECKLIST, type ChecklistArea } from "@/lib/checklist";
 import { ORDER_STATUSES, type OrderStatus } from "@/lib/status";
-import { enqueueMessage } from "@/lib/messages";
+import { dispatchMessage, enqueueMessage } from "@/lib/messages";
 import { generateOrderPdf } from "@/lib/order-pdf";
 
 export type ActionState = { error?: string; ok?: string } | null;
@@ -52,7 +52,7 @@ export async function createOrder(_: ActionState, fd: FormData): Promise<ActionS
 export async function setOrderStatus(orderId: string, status: OrderStatus) {
   const { supabase, shop } = await getCurrentShop();
   if (!ORDER_STATUSES.includes(status)) return;
-  const { data } = await supabase.from("service_orders").update({ status }).eq("shop_id", shop.id).eq("id", orderId).select("id");
+  const { data } = await supabase.from("service_orders").update({ status }).eq("shop_id", shop.id).eq("id", orderId).neq("status", status).select("id");
   if (data?.length && status === "pronto") await enqueueMessage(supabase, shop, orderId, "pronto");
   revalidatePath(`/ordens/${orderId}`);
 }
@@ -185,7 +185,13 @@ export async function regeneratePdf(orderId: string) {
   revalidatePath(`/ordens/${order.id}`);
 }
 
-export async function markReminderNotified(reminderId: string) {
+export async function resendMessage(orderId: string, messageId: string) {
+  const { supabase, shop } = await getCurrentShop();
+  await dispatchMessage(supabase, shop, messageId);
+  revalidatePath(`/ordens/${orderId}`);
+}
+
+export async function markReminderNotified(reminderId: string): Promise<ActionState> {
   const { supabase, shop } = await getCurrentShop();
   const { data: r } = await supabase
     .from("service_reminders")
@@ -195,6 +201,11 @@ export async function markReminderNotified(reminderId: string) {
     .eq("status", "agendado")
     .select("order_id")
     .maybeSingle();
-  if (r?.order_id) await enqueueMessage(supabase, shop, r.order_id, "lembrete_revisao");
+  const sent = r?.order_id ? await enqueueMessage(supabase, shop, r.order_id, "lembrete_revisao") : true;
+  if (!sent) {
+    await supabase.from("service_reminders").update({ status: "agendado" }).eq("shop_id", shop.id).eq("id", reminderId);
+    return { error: "Não foi enviado. Tente de novo." };
+  }
   revalidatePath("/painel");
+  return null;
 }

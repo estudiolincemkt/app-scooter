@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { SUPABASE_KEY, SUPABASE_URL } from "./env";
 
-const PUBLIC_PREFIXES = ["/login", "/acompanhar", "/auth"];
+const PUBLIC_PREFIXES = ["/login", "/acompanhar", "/auth", "/api/whatsapp/webhook"];
 
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
