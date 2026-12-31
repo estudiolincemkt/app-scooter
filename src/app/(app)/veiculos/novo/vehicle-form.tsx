@@ -38,7 +38,7 @@ export function VehicleForm({ serial, forNewOrder }: { serial?: string; forNewOr
       <Card className="flex flex-col gap-4">
         <h2 className="text-xl">Cliente</h2>
         <Field label="Nome *"><Input name="customer_name" required autoComplete="off" /></Field>
-        <Field label="WhatsApp *" hint="Com DDD. É para onde vai o link de acompanhamento.">
+        <Field label="WhatsApp *" hint="Com DDD. É para onde vão os avisos da OS. Confirme que o cliente autoriza.">
           <Input name="customer_whatsapp" required inputMode="tel" placeholder="(48) 99999-9999" />
         </Field>
         <div className="grid grid-cols-2 gap-3">

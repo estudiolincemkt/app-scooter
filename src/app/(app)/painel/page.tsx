@@ -9,6 +9,7 @@ import { ORDER_STATUSES, STATUS_COLOR, STATUS_LABEL, type OrderStatus } from "@/
 import { daysSince, formatDate, formatDateTime, isoDateInDays } from "@/lib/format";
 import { cn } from "@/lib/cn";
 import { NotifyButton } from "./notify-button";
+import { isWhatsAppEnabled } from "@/lib/whatsapp/client";
 
 export const metadata: Metadata = { title: "Painel" };
 
@@ -24,6 +25,7 @@ type OrderRow = {
 export default async function PainelPage() {
   const { supabase, shop } = await getCurrentShop();
 
+  const whatsappOn = isWhatsAppEnabled();
   const in30 = isoDateInDays(30);
   const today = isoDateInDays(0);
   const [{ data: orders }, { data: reminderRows }] = await Promise.all([
@@ -118,7 +120,7 @@ export default async function PainelPage() {
       {reminders.length > 0 && (
         <Card className="mt-3">
           <h2 className="mb-1 text-xl">Revisões para avisar</h2>
-          <p className="mb-4 text-sm text-muted">Próximos 30 dias. Avise o cliente e marque como avisado.</p>
+          <p className="mb-4 text-sm text-muted">{whatsappOn ? "Próximos 30 dias. O aviso vai para o WhatsApp do cliente." : "Próximos 30 dias. Avise o cliente e marque como avisado."}</p>
           <ul className="flex flex-col divide-y divide-line">
             {reminders.map((r) => (
               <li key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3 text-sm">
@@ -127,7 +129,7 @@ export default async function PainelPage() {
                   {[r.vehicles?.brand, r.vehicles?.model].filter(Boolean).join(" ")}
                   <span className="text-muted"> · {r.vehicles?.customers?.name} · {r.vehicles?.customers?.whatsapp}</span>
                 </Link>
-                <NotifyButton reminderId={r.id} />
+                <NotifyButton reminderId={r.id} label={whatsappOn ? "Enviar aviso" : "Avisado"} />
               </li>
             ))}
           </ul>

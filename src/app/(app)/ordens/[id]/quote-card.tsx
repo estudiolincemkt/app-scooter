@@ -18,12 +18,14 @@ export function QuoteCard({
   items,
   decision,
   sentAt,
+  whatsappOn,
   locked,
 }: {
   orderId: string;
   items: QuoteItem[];
   decision: QuoteDecision;
   sentAt: string | null;
+  whatsappOn: boolean;
   locked: boolean;
 }) {
   const [state, action, pending] = useActionState(addQuoteItem, null);
@@ -87,7 +89,7 @@ export function QuoteCard({
         )}
       </div>
       {editable && items.length > 0 && (
-        <p className="mt-2 text-xs text-subtle">O cliente aprova pelo mesmo link de acompanhamento. Enquanto o WhatsApp automático não entra, compartilhe o link.</p>
+        <p className="mt-2 text-xs text-subtle">{whatsappOn ? "O cliente recebe o link pelo WhatsApp e aprova por ele." : "O cliente aprova pelo mesmo link de acompanhamento. Enquanto o WhatsApp automático não entra, compartilhe o link."}</p>
       )}
     </Card>
   );
